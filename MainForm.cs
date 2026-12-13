@@ -82,35 +82,45 @@ public sealed class MainForm : Form
         var menu = new MenuStrip();
 
         var file = new ToolStripMenuItem("&File");
-        file.DropDownItems.Add("New", null, (_, _) => NewDocument()).ShortcutKeys = Keys.Control | Keys.N;
-        file.DropDownItems.Add("Open...", null, (_, _) => OpenDocument()).ShortcutKeys = Keys.Control | Keys.O;
-        file.DropDownItems.Add("Save", null, (_, _) => SaveDocument()).ShortcutKeys = Keys.Control | Keys.S;
-        file.DropDownItems.Add("Save As...", null, (_, _) => SaveDocumentAs()).ShortcutKeys = Keys.Control | Keys.Shift | Keys.S;
+        file.DropDownItems.Add(MakeMenuItem("New", NewDocument, Keys.Control | Keys.N));
+        file.DropDownItems.Add(MakeMenuItem("Open...", OpenDocument, Keys.Control | Keys.O));
+        file.DropDownItems.Add(MakeMenuItem("Save", SaveDocument, Keys.Control | Keys.S));
+        file.DropDownItems.Add(MakeMenuItem("Save As...", SaveDocumentAs, Keys.Control | Keys.Shift | Keys.S));
         file.DropDownItems.Add(new ToolStripSeparator());
-        file.DropDownItems.Add("Close Tab", null, (_, _) => CloseCurrentDocument()).ShortcutKeys = Keys.Control | Keys.W;
+        file.DropDownItems.Add(MakeMenuItem("Close Tab", CloseCurrentDocument, Keys.Control | Keys.W));
         file.DropDownItems.Add(new ToolStripSeparator());
-        file.DropDownItems.Add("Exit", null, (_, _) => Close());
+        file.DropDownItems.Add(MakeMenuItem("Exit", Close));
 
         var edit = new ToolStripMenuItem("&Edit");
-        edit.DropDownItems.Add("Undo", null, (_, _) => Current?.Editor.Undo()).ShortcutKeys = Keys.Control | Keys.Z;
-        edit.DropDownItems.Add("Redo", null, (_, _) => Current?.Editor.Redo()).ShortcutKeys = Keys.Control | Keys.Y;
+        edit.DropDownItems.Add(MakeMenuItem("Undo", () => Current?.Editor.Undo(), Keys.Control | Keys.Z));
+        edit.DropDownItems.Add(MakeMenuItem("Redo", () => Current?.Editor.Redo(), Keys.Control | Keys.Y));
         edit.DropDownItems.Add(new ToolStripSeparator());
-        edit.DropDownItems.Add("Cut", null, (_, _) => Current?.Editor.Cut()).ShortcutKeys = Keys.Control | Keys.X;
-        edit.DropDownItems.Add("Copy", null, (_, _) => Current?.Editor.Copy()).ShortcutKeys = Keys.Control | Keys.C;
-        edit.DropDownItems.Add("Paste", null, (_, _) => Current?.Editor.Paste()).ShortcutKeys = Keys.Control | Keys.V;
-        edit.DropDownItems.Add("Select All", null, (_, _) => Current?.Editor.SelectAll()).ShortcutKeys = Keys.Control | Keys.A;
+        edit.DropDownItems.Add(MakeMenuItem("Cut", () => Current?.Editor.Cut(), Keys.Control | Keys.X));
+        edit.DropDownItems.Add(MakeMenuItem("Copy", () => Current?.Editor.Copy(), Keys.Control | Keys.C));
+        edit.DropDownItems.Add(MakeMenuItem("Paste", () => Current?.Editor.Paste(), Keys.Control | Keys.V));
+        edit.DropDownItems.Add(MakeMenuItem("Select All", () => Current?.Editor.SelectAll(), Keys.Control | Keys.A));
         edit.DropDownItems.Add(new ToolStripSeparator());
-        edit.DropDownItems.Add("Find...", null, (_, _) => ShowFind(false)).ShortcutKeys = Keys.Control | Keys.F;
-        edit.DropDownItems.Add("Replace...", null, (_, _) => ShowFind(true)).ShortcutKeys = Keys.Control | Keys.H;
+        edit.DropDownItems.Add(MakeMenuItem("Find...", () => ShowFind(false), Keys.Control | Keys.F));
+        edit.DropDownItems.Add(MakeMenuItem("Replace...", () => ShowFind(true), Keys.Control | Keys.H));
 
         var view = new ToolStripMenuItem("&View");
         view.DropDownItems.Add(wrapItem);
         view.DropDownItems.Add(new ToolStripSeparator());
-        view.DropDownItems.Add("Dark Theme", null, (_, _) => SetTheme(true));
-        view.DropDownItems.Add("Light Theme", null, (_, _) => SetTheme(false));
+        view.DropDownItems.Add(MakeMenuItem("Dark Theme", () => SetTheme(true)));
+        view.DropDownItems.Add(MakeMenuItem("Light Theme", () => SetTheme(false)));
 
         menu.Items.AddRange([file, edit, view]);
         return menu;
+    }
+
+    private static ToolStripMenuItem MakeMenuItem(string text, Action action, Keys shortcut = Keys.None)
+    {
+        var item = new ToolStripMenuItem(text)
+        {
+            ShortcutKeys = shortcut
+        };
+        item.Click += (_, _) => action();
+        return item;
     }
 
     private static ToolStripButton MakeButton(string text, Action action)
