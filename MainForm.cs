@@ -1,0 +1,432 @@
+using System.Drawing;
+using System.Text;
+
+namespace FormText;
+
+public sealed class MainForm : Form
+{
+    private sealed class Document
+    {
+        public required RichTextBox Editor { get; init; }
+        public string? FilePath { get; set; }
+        public bool IsDirty { get; set; }
+        public string Name => FilePath is null ? "Untitled" : Path.GetFileName(FilePath);
+    }
+
+    private readonly TabControl tabs = new() { Dock = DockStyle.Fill };
+    private readonly ToolStrip toolbar = new() { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
+    private readonly StatusStrip status = new();
+    private readonly ToolStripStatusLabel statusText = new("Ready");
+    private readonly ToolStripStatusLabel caretText = new("Ln 1, Col 1");
+    private readonly ToolStripMenuItem wrapItem = new("Word Wrap") { CheckOnClick = true, Checked = true };
+    private readonly List<Document> documents = new();
+    private bool dark = true;
+    private bool loadingText;
+    private Document? Current => tabs.SelectedTab?.Tag as Document;
+
+    private Color Surface => dark ? Color.FromArgb(37, 37, 38) : Color.FromArgb(245, 245, 245);
+    private Color EditorBackground => dark ? Color.FromArgb(30, 30, 30) : Color.White;
+    private Color TextColor => dark ? Color.FromArgb(235, 235, 235) : Color.FromArgb(25, 25, 25);
+
+    public MainForm()
+    {
+        Text = "FormText";
+        Icon = SystemIcons.Application;
+        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new Size(720, 480);
+        Size = new Size(1100, 720);
+        KeyPreview = true;
+
+        var menu = CreateMenu();
+        MainMenuStrip = menu;
+
+        toolbar.Items.AddRange([
+            MakeButton("New", NewDocument),
+            MakeButton("Open", OpenDocument),
+            MakeButton("Save", SaveDocument),
+            new ToolStripSeparator(),
+            MakeButton("Undo", () => Current?.Editor.Undo()),
+            MakeButton("Redo", () => Current?.Editor.Redo()),
+            new ToolStripSeparator(),
+            MakeButton("Find", () => ShowFind(false)),
+            MakeButton("Replace", () => ShowFind(true)),
+            new ToolStripSeparator(),
+            MakeButton("Dark", () => SetTheme(true)),
+            MakeButton("Light", () => SetTheme(false))
+        ]);
+
+        status.Items.Add(statusText);
+        status.Items.Add(new ToolStripStatusLabel { Spring = true });
+        status.Items.Add(caretText);
+
+        Controls.Add(tabs);
+        Controls.Add(toolbar);
+        Controls.Add(status);
+        Controls.Add(menu);
+
+        tabs.SelectedIndexChanged += (_, _) => UpdateStatus();
+        KeyDown += HandleShortcuts;
+        FormClosing += HandleClosing;
+        wrapItem.CheckedChanged += (_, _) =>
+        {
+            foreach (var document in documents)
+                document.Editor.WordWrap = wrapItem.Checked;
+        };
+
+        ApplyTheme();
+        NewDocument();
+    }
+
+    private MenuStrip CreateMenu()
+    {
+        var menu = new MenuStrip();
+
+        var file = new ToolStripMenuItem("&File");
+        file.DropDownItems.Add("New", null, (_, _) => NewDocument()).ShortcutKeys = Keys.Control | Keys.N;
+        file.DropDownItems.Add("Open...", null, (_, _) => OpenDocument()).ShortcutKeys = Keys.Control | Keys.O;
+        file.DropDownItems.Add("Save", null, (_, _) => SaveDocument()).ShortcutKeys = Keys.Control | Keys.S;
+        file.DropDownItems.Add("Save As...", null, (_, _) => SaveDocumentAs()).ShortcutKeys = Keys.Control | Keys.Shift | Keys.S;
+        file.DropDownItems.Add(new ToolStripSeparator());
+        file.DropDownItems.Add("Close Tab", null, (_, _) => CloseCurrentDocument()).ShortcutKeys = Keys.Control | Keys.W;
+        file.DropDownItems.Add(new ToolStripSeparator());
+        file.DropDownItems.Add("Exit", null, (_, _) => Close());
+
+        var edit = new ToolStripMenuItem("&Edit");
+        edit.DropDownItems.Add("Undo", null, (_, _) => Current?.Editor.Undo()).ShortcutKeys = Keys.Control | Keys.Z;
+        edit.DropDownItems.Add("Redo", null, (_, _) => Current?.Editor.Redo()).ShortcutKeys = Keys.Control | Keys.Y;
+        edit.DropDownItems.Add(new ToolStripSeparator());
+        edit.DropDownItems.Add("Cut", null, (_, _) => Current?.Editor.Cut()).ShortcutKeys = Keys.Control | Keys.X;
+        edit.DropDownItems.Add("Copy", null, (_, _) => Current?.Editor.Copy()).ShortcutKeys = Keys.Control | Keys.C;
+        edit.DropDownItems.Add("Paste", null, (_, _) => Current?.Editor.Paste()).ShortcutKeys = Keys.Control | Keys.V;
+        edit.DropDownItems.Add("Select All", null, (_, _) => Current?.Editor.SelectAll()).ShortcutKeys = Keys.Control | Keys.A;
+        edit.DropDownItems.Add(new ToolStripSeparator());
+        edit.DropDownItems.Add("Find...", null, (_, _) => ShowFind(false)).ShortcutKeys = Keys.Control | Keys.F;
+        edit.DropDownItems.Add("Replace...", null, (_, _) => ShowFind(true)).ShortcutKeys = Keys.Control | Keys.H;
+
+        var view = new ToolStripMenuItem("&View");
+        view.DropDownItems.Add(wrapItem);
+        view.DropDownItems.Add(new ToolStripSeparator());
+        view.DropDownItems.Add("Dark Theme", null, (_, _) => SetTheme(true));
+        view.DropDownItems.Add("Light Theme", null, (_, _) => SetTheme(false));
+
+        menu.Items.AddRange([file, edit, view]);
+        return menu;
+    }
+
+    private static ToolStripButton MakeButton(string text, Action action)
+    {
+        var button = new ToolStripButton(text);
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    private void NewDocument()
+    {
+        var editor = new RichTextBox
+        {
+            Dock = DockStyle.Fill,
+            BorderStyle = BorderStyle.None,
+            AcceptsTab = true,
+            DetectUrls = false,
+            Font = new Font("Consolas", 11),
+            WordWrap = wrapItem.Checked,
+            HideSelection = false,
+            ScrollBars = RichTextBoxScrollBars.Both
+        };
+
+        var document = new Document { Editor = editor };
+        var page = new TabPage("Untitled") { Tag = document };
+        page.Controls.Add(editor);
+        documents.Add(document);
+        tabs.TabPages.Add(page);
+        tabs.SelectedTab = page;
+
+        editor.TextChanged += (_, _) =>
+        {
+            if (loadingText)
+                return;
+            document.IsDirty = true;
+            UpdateDocumentTitle(document);
+            UpdateStatus();
+        };
+        editor.SelectionChanged += (_, _) => UpdateStatus();
+
+        ApplyEditorTheme(editor);
+        editor.Focus();
+        UpdateStatus();
+    }
+
+    private void OpenDocument()
+    {
+        using var dialog = new OpenFileDialog
+        {
+            Title = "Open file",
+            Filter = "Text and source files|*.txt;*.md;*.log;*.ini;*.cfg;*.json;*.xml;*.csv;*.cs;*.cpp;*.h;*.py;*.js;*.html;*.css|All files|*.*",
+            Multiselect = true
+        };
+
+        if (dialog.ShowDialog(this) != DialogResult.OK)
+            return;
+
+        foreach (var path in dialog.FileNames)
+        {
+            var alreadyOpen = documents.FirstOrDefault(d => string.Equals(d.FilePath, path, StringComparison.OrdinalIgnoreCase));
+            if (alreadyOpen is not null)
+            {
+                tabs.SelectedTab = GetPage(alreadyOpen);
+                continue;
+            }
+
+            try
+            {
+                var content = File.ReadAllText(path, Encoding.UTF8);
+                NewDocument();
+                var document = Current!;
+                loadingText = true;
+                document.Editor.Text = content;
+                loadingText = false;
+                document.FilePath = path;
+                document.IsDirty = false;
+                UpdateDocumentTitle(document);
+            }
+            catch (Exception exception)
+            {
+                loadingText = false;
+                MessageBox.Show(this, exception.Message, "Unable to open file", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+
+    private void SaveDocument()
+    {
+        var document = Current;
+        if (document is null)
+            return;
+
+        if (document.FilePath is null)
+        {
+            SaveDocumentAs();
+            return;
+        }
+
+        SaveToPath(document, document.FilePath);
+    }
+
+    private void SaveDocumentAs()
+    {
+        var document = Current;
+        if (document is null)
+            return;
+
+        using var dialog = new SaveFileDialog
+        {
+            Title = "Save file",
+            Filter = "Text files|*.txt|All files|*.*",
+            FileName = document.FilePath is null ? "Untitled.txt" : Path.GetFileName(document.FilePath),
+            DefaultExt = "txt",
+            AddExtension = true
+        };
+
+        if (dialog.ShowDialog(this) == DialogResult.OK)
+            SaveToPath(document, dialog.FileName);
+    }
+
+    private void SaveToPath(Document document, string path)
+    {
+        try
+        {
+            File.WriteAllText(path, document.Editor.Text, new UTF8Encoding(false));
+            document.FilePath = path;
+            document.IsDirty = false;
+            UpdateDocumentTitle(document);
+            statusText.Text = $"Saved {Path.GetFileName(path)}";
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(this, exception.Message, "Unable to save file", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    private void CloseCurrentDocument()
+    {
+        var document = Current;
+        if (document is null || !ConfirmClose(document))
+            return;
+
+        var page = GetPage(document);
+        documents.Remove(document);
+        tabs.TabPages.Remove(page);
+        page.Dispose();
+
+        if (tabs.TabPages.Count == 0)
+            NewDocument();
+
+        UpdateStatus();
+    }
+
+    private bool ConfirmClose(Document document)
+    {
+        if (!document.IsDirty)
+            return true;
+
+        var result = MessageBox.Show(this, $"Save changes to {document.Name}?", "FormText", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+        if (result == DialogResult.Cancel)
+            return false;
+        if (result == DialogResult.No)
+            return true;
+
+        var previouslySelected = Current;
+        tabs.SelectedTab = GetPage(document);
+        SaveDocument();
+        var saved = !document.IsDirty;
+
+        if (previouslySelected is not null && documents.Contains(previouslySelected))
+            tabs.SelectedTab = GetPage(previouslySelected);
+
+        return saved;
+    }
+
+    private void HandleClosing(object? sender, FormClosingEventArgs e)
+    {
+        foreach (var document in documents.ToArray())
+        {
+            if (!ConfirmClose(document))
+            {
+                e.Cancel = true;
+                return;
+            }
+        }
+    }
+
+    private TabPage GetPage(Document document)
+    {
+        return tabs.TabPages.Cast<TabPage>().First(page => ReferenceEquals(page.Tag, document));
+    }
+
+    private void UpdateDocumentTitle(Document document)
+    {
+        GetPage(document).Text = document.Name + (document.IsDirty ? " *" : "");
+        UpdateStatus();
+    }
+
+    private void UpdateStatus()
+    {
+        var document = Current;
+        if (document is null)
+            return;
+
+        var editor = document.Editor;
+        var index = editor.SelectionStart;
+        var line = editor.GetLineFromCharIndex(index) + 1;
+        var lineStart = editor.GetFirstCharIndexOfCurrentLine();
+        var column = index - Math.Max(0, lineStart) + 1;
+
+        caretText.Text = $"Ln {line}, Col {column}";
+        statusText.Text = document.IsDirty ? "Modified" : "Ready";
+        Text = $"{document.Name}{(document.IsDirty ? " *" : "")} - FormText";
+    }
+
+    private void SetTheme(bool useDark)
+    {
+        dark = useDark;
+        ApplyTheme();
+    }
+
+    private void ApplyTheme()
+    {
+        BackColor = Surface;
+        ForeColor = TextColor;
+        tabs.BackColor = Surface;
+        tabs.ForeColor = TextColor;
+        toolbar.BackColor = Surface;
+        toolbar.ForeColor = TextColor;
+        toolbar.Renderer = new ToolStripProfessionalRenderer(new ThemeRenderer(dark));
+        status.BackColor = Surface;
+        status.ForeColor = TextColor;
+
+        foreach (ToolStripMenuItem item in MainMenuStrip!.Items)
+        {
+            item.BackColor = Surface;
+            item.ForeColor = TextColor;
+            foreach (ToolStripItem child in item.DropDownItems)
+            {
+                child.BackColor = Surface;
+                child.ForeColor = TextColor;
+            }
+        }
+
+        foreach (var document in documents)
+            ApplyEditorTheme(document.Editor);
+    }
+
+    private void ApplyEditorTheme(RichTextBox editor)
+    {
+        editor.BackColor = EditorBackground;
+        editor.ForeColor = TextColor;
+        editor.Font = new Font("Consolas", 11);
+    }
+
+    private void ShowFind(bool replace)
+    {
+        if (Current is null)
+            return;
+
+        using var dialog = new FindReplaceForm(Current.Editor, dark, replace);
+        dialog.ShowDialog(this);
+    }
+
+    private void HandleShortcuts(object? sender, KeyEventArgs e)
+    {
+        if (e.Control && e.KeyCode == Keys.N)
+        {
+            NewDocument();
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.O)
+        {
+            OpenDocument();
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.S && e.Shift)
+        {
+            SaveDocumentAs();
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.S)
+        {
+            SaveDocument();
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.W)
+        {
+            CloseCurrentDocument();
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.F)
+        {
+            ShowFind(false);
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.H)
+        {
+            ShowFind(true);
+            e.SuppressKeyPress = true;
+        }
+    }
+
+    private sealed class ThemeRenderer(bool useDark) : ProfessionalColorTable
+    {
+        private Color Surface => useDark ? Color.FromArgb(37, 37, 38) : Color.FromArgb(245, 245, 245);
+        private Color Border => useDark ? Color.FromArgb(65, 65, 65) : Color.FromArgb(210, 210, 210);
+        public override Color ToolStripGradientBegin => Surface;
+        public override Color ToolStripGradientMiddle => Surface;
+        public override Color ToolStripGradientEnd => Surface;
+        public override Color MenuItemSelected => Border;
+        public override Color MenuItemBorder => Border;
+        public override Color ToolStripBorder => Border;
+        public override Color ButtonSelectedGradientBegin => Border;
+        public override Color ButtonSelectedGradientEnd => Border;
+        public override Color ButtonPressedGradientBegin => Border;
+        public override Color ButtonPressedGradientEnd => Border;
+    }
+}
