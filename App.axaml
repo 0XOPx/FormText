@@ -1,0 +1,22 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fluent="using:Avalonia.Themes.Fluent"
+             x:Class="FormText.App"
+             RequestedThemeVariant="Dark">
+  <Application.Styles>
+    <fluent:FluentTheme />
+  </Application.Styles>
+  <Application.Resources>
+    <ResourceDictionary>
+      <SolidColorBrush x:Key="WindowBrush" Color="#17191F" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#20232B" />
+      <SolidColorBrush x:Key="RaisedBrush" Color="#282C36" />
+      <SolidColorBrush x:Key="EditorBrush" Color="#17191F" />
+      <SolidColorBrush x:Key="ForegroundBrush" Color="#E8EAF0" />
+      <SolidColorBrush x:Key="MutedBrush" Color="#9299A8" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#343946" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#8B9CFF" />
+      <SolidColorBrush x:Key="AccentForegroundBrush" Color="#151827" />
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>
