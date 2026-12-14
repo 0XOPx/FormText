@@ -245,6 +245,126 @@ public sealed partial class MainWindow : Window
         UpdateStatus();
     }
 
+    private static readonly Dictionary<string, string> LanguageByExtension = new(StringComparer.OrdinalIgnoreCase)
+    {
+        [".cs"] = "C#",
+        [".csx"] = "C# Script",
+        [".c"] = "C",
+        [".h"] = "C/C++ Header",
+        [".cpp"] = "C++",
+        [".cc"] = "C++",
+        [".cxx"] = "C++",
+        [".hpp"] = "C++ Header",
+        [".hh"] = "C++ Header",
+        [".hxx"] = "C++ Header",
+        [".ixx"] = "C++ Module",
+        [".rs"] = "Rust",
+        [".py"] = "Python",
+        [".pyw"] = "Python",
+        [".js"] = "JavaScript",
+        [".mjs"] = "JavaScript",
+        [".cjs"] = "JavaScript",
+        [".jsx"] = "JavaScript React",
+        [".ts"] = "TypeScript",
+        [".tsx"] = "TypeScript React",
+        [".java"] = "Java",
+        [".kt"] = "Kotlin",
+        [".kts"] = "Kotlin Script",
+        [".go"] = "Go",
+        [".rb"] = "Ruby",
+        [".php"] = "PHP",
+        [".swift"] = "Swift",
+        [".m"] = "Objective-C",
+        [".mm"] = "Objective-C++",
+        [".html"] = "HTML",
+        [".htm"] = "HTML",
+        [".css"] = "CSS",
+        [".scss"] = "SCSS",
+        [".sass"] = "Sass",
+        [".less"] = "Less",
+        [".xml"] = "XML",
+        [".xaml"] = "XAML",
+        [".axaml"] = "Avalonia XAML",
+        [".json"] = "JSON",
+        [".jsonc"] = "JSON with Comments",
+        [".yaml"] = "YAML",
+        [".yml"] = "YAML",
+        [".toml"] = "TOML",
+        [".ini"] = "INI",
+        [".cfg"] = "Configuration",
+        [".md"] = "Markdown",
+        [".markdown"] = "Markdown",
+        [".sql"] = "SQL",
+        [".sh"] = "Shell",
+        [".bash"] = "Bash",
+        [".ps1"] = "PowerShell",
+        [".psm1"] = "PowerShell",
+        [".bat"] = "Batch",
+        [".cmd"] = "Batch",
+        [".lua"] = "Lua",
+        [".pl"] = "Perl",
+        [".r"] = "R",
+        [".dart"] = "Dart",
+        [".scala"] = "Scala",
+        [".ex"] = "Elixir",
+        [".exs"] = "Elixir",
+        [".erl"] = "Erlang",
+        [".hrl"] = "Erlang Header",
+        [".hs"] = "Haskell",
+        [".lhs"] = "Literate Haskell",
+        [".fs"] = "F#",
+        [".fsx"] = "F# Script",
+        [".vb"] = "Visual Basic",
+        [".vbs"] = "VBScript",
+        [".vue"] = "Vue",
+        [".svelte"] = "Svelte",
+        [".astro"] = "Astro",
+        [".graphql"] = "GraphQL",
+        [".gql"] = "GraphQL",
+        [".proto"] = "Protocol Buffers",
+        [".dockerfile"] = "Dockerfile",
+        [".make"] = "Makefile",
+        [".mk"] = "Makefile",
+        [".cmake"] = "CMake",
+        [".gradle"] = "Gradle",
+        [".groovy"] = "Groovy",
+        [".asm"] = "Assembly",
+        [".s"] = "Assembly",
+        [".S"] = "Assembly",
+        [".v"] = "Verilog",
+        [".sv"] = "SystemVerilog",
+        [".vhd"] = "VHDL",
+        [".vhdl"] = "VHDL",
+        [".tex"] = "LaTeX",
+        [".bib"] = "BibTeX",
+        [".csv"] = "CSV",
+        [".tsv"] = "TSV",
+        [".log"] = "Log"
+    };
+
+    private static string DetectLanguage(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath))
+            return "Plain text";
+
+        var fileName = Path.GetFileName(filePath);
+
+        if (fileName.Equals("Dockerfile", StringComparison.OrdinalIgnoreCase))
+            return "Dockerfile";
+
+        if (fileName.Equals("Makefile", StringComparison.OrdinalIgnoreCase) || fileName.Equals("GNUmakefile", StringComparison.OrdinalIgnoreCase))
+            return "Makefile";
+
+        if (fileName.Equals("CMakeLists.txt", StringComparison.OrdinalIgnoreCase))
+            return "CMake";
+
+        if (fileName.Equals(".gitignore", StringComparison.OrdinalIgnoreCase) || fileName.Equals(".gitattributes", StringComparison.OrdinalIgnoreCase))
+            return "Git Configuration";
+
+        var extension = Path.GetExtension(filePath);
+        return LanguageByExtension.TryGetValue(extension, out var language) ? language : "Plain text";
+    }
+
     private void UpdateStatus()
     {
         var document = Current;
@@ -271,8 +391,7 @@ public sealed partial class MainWindow : Window
 
         CaretText.Text = $"Ln {line}, Col {caret - lastLineBreak}";
         StatusText.Text = document.IsDirty ? "Modified" : "Ready";
-        var extension = document.FilePath is null ? string.Empty : Path.GetExtension(document.FilePath).TrimStart('.');
-        DocumentTypeText.Text = string.IsNullOrWhiteSpace(extension) ? "Plain text" : extension.ToUpperInvariant();
+        DocumentTypeText.Text = DetectLanguage(document.FilePath);
         Title = $"{document.Name}{(document.IsDirty ? " *" : string.Empty)} — FormText";
     }
 
