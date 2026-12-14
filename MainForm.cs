@@ -13,8 +13,8 @@ public sealed class MainForm : Form
         public string Name => FilePath is null ? "Untitled" : Path.GetFileName(FilePath);
     }
 
-    private readonly TabControl tabs = new() { Dock = DockStyle.Fill };
-    private readonly ToolStrip toolbar = new() { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden };
+    private readonly TabControl tabs = new() { Dock = DockStyle.Fill, DrawMode = TabDrawMode.OwnerDrawFixed, ItemSize = new Size(132, 36), SizeMode = TabSizeMode.Fixed, Padding = new Point(18, 6) };
+    private readonly ToolStrip toolbar = new() { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, Padding = new Padding(10, 5, 10, 5), Height = 48, Font = new Font("Segoe UI", 9F) };
     private readonly StatusStrip status = new();
     private readonly ToolStripStatusLabel statusText = new("Ready");
     private readonly ToolStripStatusLabel caretText = new("Ln 1, Col 1");
@@ -26,11 +26,14 @@ public sealed class MainForm : Form
 
     private Color Surface => dark ? Color.FromArgb(37, 37, 38) : Color.FromArgb(245, 245, 245);
     private Color EditorBackground => dark ? Color.FromArgb(30, 30, 30) : Color.White;
-    private Color TextColor => dark ? Color.FromArgb(235, 235, 235) : Color.FromArgb(25, 25, 25);
+    private Color TextColor => dark ? Color.FromArgb(235, 235, 235) : Color.FromArgb(32, 36, 42);
+    private Color Accent => Color.FromArgb(82, 139, 255);
+    private Color MutedText => dark ? Color.FromArgb(155, 160, 170) : Color.FromArgb(105, 112, 122);
 
     public MainForm()
     {
         Text = "FormText";
+        Font = new Font("Segoe UI", 9F);
         Icon = SystemIcons.Application;
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(720, 480);
@@ -55,6 +58,9 @@ public sealed class MainForm : Form
             MakeButton("Light", () => SetTheme(false))
         ]);
 
+        status.SizingGrip = false;
+        status.Font = new Font("Segoe UI", 8.5F);
+        status.Padding = new Padding(10, 3, 10, 3);
         status.Items.Add(statusText);
         status.Items.Add(new ToolStripStatusLabel { Spring = true });
         status.Items.Add(caretText);
@@ -65,6 +71,7 @@ public sealed class MainForm : Form
         Controls.Add(menu);
 
         tabs.SelectedIndexChanged += (_, _) => UpdateStatus();
+        tabs.DrawItem += DrawTab;
         KeyDown += HandleShortcuts;
         FormClosing += HandleClosing;
         wrapItem.CheckedChanged += (_, _) =>
@@ -125,9 +132,38 @@ public sealed class MainForm : Form
 
     private static ToolStripButton MakeButton(string text, Action action)
     {
-        var button = new ToolStripButton(text);
+        var button = new ToolStripButton(text)
+        {
+            AutoSize = false,
+            Size = new Size(76, 32),
+            DisplayStyle = ToolStripItemDisplayStyle.Text,
+            Margin = new Padding(3, 0, 3, 0),
+            TextAlign = ContentAlignment.MiddleCenter
+        };
         button.Click += (_, _) => action();
         return button;
+    }
+
+    private void DrawTab(object? sender, DrawItemEventArgs e)
+    {
+        if (e.Index < 0 || e.Index >= tabs.TabPages.Count)
+            return;
+
+        var selected = e.Index == tabs.SelectedIndex;
+        var bounds = e.Bounds;
+        var background = selected ? EditorBackground : Surface;
+        using var brush = new SolidBrush(background);
+        e.Graphics.FillRectangle(brush, bounds);
+
+        var page = tabs.TabPages[e.Index];
+        var color = selected ? TextColor : MutedText;
+        TextRenderer.DrawText(e.Graphics, page.Text, new Font("Segoe UI", 9F, selected ? FontStyle.Bold : FontStyle.Regular), bounds, color, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+
+        if (selected)
+        {
+            using var accentBrush = new SolidBrush(Accent);
+            e.Graphics.FillRectangle(accentBrush, bounds.Left + 18, bounds.Bottom - 3, bounds.Width - 36, 3);
+        }
     }
 
     private void NewDocument()
@@ -351,8 +387,22 @@ public sealed class MainForm : Form
         toolbar.BackColor = Surface;
         toolbar.ForeColor = TextColor;
         toolbar.Renderer = new ToolStripProfessionalRenderer(new ThemeRenderer(dark));
+        toolbar.Padding = new Padding(10, 5, 10, 5);
+        foreach (ToolStripItem item in toolbar.Items)
+        {
+            item.ForeColor = TextColor;
+            if (item is ToolStripButton button)
+            {
+                button.BackColor = Surface;
+                button.ForeColor = TextColor;
+            }
+        }
         status.BackColor = Surface;
-        status.ForeColor = TextColor;
+        status.ForeColor = MutedText;
+        statusText.ForeColor = MutedText;
+        caretText.ForeColor = MutedText;
+        MainMenuStrip!.Font = new Font("Segoe UI", 9F);
+        MainMenuStrip.Renderer = new ToolStripProfessionalRenderer(new ThemeRenderer(dark));
 
         foreach (ToolStripMenuItem item in MainMenuStrip!.Items)
         {
@@ -373,7 +423,8 @@ public sealed class MainForm : Form
     {
         editor.BackColor = EditorBackground;
         editor.ForeColor = TextColor;
-        editor.Font = new Font("Consolas", 11);
+        editor.Font = new Font("Consolas", 11F);
+        editor.BorderStyle = BorderStyle.None;
     }
 
     private void ShowFind(bool replace)
