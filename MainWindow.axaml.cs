@@ -330,7 +330,6 @@ public sealed partial class MainWindow : Window
         [".groovy"] = "Groovy",
         [".asm"] = "Assembly",
         [".s"] = "Assembly",
-        [".S"] = "Assembly",
         [".v"] = "Verilog",
         [".sv"] = "SystemVerilog",
         [".vhd"] = "VHDL",
