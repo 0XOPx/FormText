@@ -1,0 +1,89 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FormText.MainWindow"
+        Title="FormText"
+        Width="1180"
+        Height="780"
+        MinWidth="760"
+        MinHeight="520"
+        Background="{DynamicResource WindowBrush}"
+        Foreground="{DynamicResource ForegroundBrush}"
+        FontFamily="Segoe UI"
+        FontSize="13">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="20,14">
+      <Grid ColumnDefinitions="Auto,*,Auto">
+        <Border Width="34" Height="34" CornerRadius="10" Background="{DynamicResource AccentBrush}" VerticalAlignment="Center">
+          <TextBlock Text="F" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource AccentForegroundBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="FormText" FontSize="16" FontWeight="SemiBold" />
+          <TextBlock Text="A focused space for your text" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
+        </StackPanel>
+        <Button Grid.Column="2" x:Name="ThemeButton" Content="☼  Light theme" Click="Theme_Click" Padding="14,8" />
+      </Grid>
+    </Border>
+    <Menu Grid.Row="1" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource ForegroundBrush}" Padding="12,2">
+      <MenuItem Header="_File">
+        <MenuItem Header="_New" Click="New_Click" />
+        <MenuItem Header="_Open..." Click="Open_Click" />
+        <Separator />
+        <MenuItem Header="_Save" Click="Save_Click" />
+        <MenuItem Header="Save _As..." Click="SaveAs_Click" />
+        <Separator />
+        <MenuItem Header="_Close Tab" Click="CloseTab_Click" />
+        <MenuItem Header="E_xit" Click="Exit_Click" />
+      </MenuItem>
+      <MenuItem Header="_Edit">
+        <MenuItem Header="_Undo" Click="Undo_Click" />
+        <MenuItem Header="_Redo" Click="Redo_Click" />
+        <Separator />
+        <MenuItem Header="Cu_t" Click="Cut_Click" />
+        <MenuItem Header="_Copy" Click="Copy_Click" />
+        <MenuItem Header="_Paste" Click="Paste_Click" />
+        <MenuItem Header="Select _All" Click="SelectAll_Click" />
+        <Separator />
+        <MenuItem Header="_Find..." Click="Find_Click" />
+        <MenuItem Header="_Replace..." Click="Replace_Click" />
+      </MenuItem>
+      <MenuItem Header="_View">
+        <MenuItem Header="Word _Wrap" Click="WordWrap_Click" />
+        <MenuItem Header="Toggle _Theme" Click="Theme_Click" />
+      </MenuItem>
+    </Menu>
+    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,1" Padding="14,9">
+      <StackPanel Orientation="Horizontal" Spacing="7">
+        <Button Content="＋  New" Click="New_Click" />
+        <Button Content="↗  Open" Click="Open_Click" />
+        <Button Content="↓  Save" Click="Save_Click" />
+        <Border Width="1" Height="24" Background="{DynamicResource BorderBrush}" Margin="5,0" />
+        <Button Content="↶  Undo" Click="Undo_Click" />
+        <Button Content="↷  Redo" Click="Redo_Click" />
+        <Border Width="1" Height="24" Background="{DynamicResource BorderBrush}" Margin="5,0" />
+        <Button Content="⌕  Find" Click="Find_Click" />
+        <Button Content="Replace" Click="Replace_Click" />
+        <CheckBox x:Name="WordWrapCheck" Content="Word wrap" IsChecked="True" VerticalAlignment="Center" Margin="12,0,0,0" Checked="WordWrapChanged" Unchecked="WordWrapChanged" />
+      </StackPanel>
+    </Border>
+    <Border Grid.Row="3" x:Name="SearchPanel" IsVisible="False" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+      <Grid ColumnDefinitions="*,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBox x:Name="FindBox" Grid.Column="0" Watermark="Find text" />
+        <TextBox x:Name="ReplaceBox" Grid.Column="1" Watermark="Replace with" />
+        <CheckBox x:Name="MatchCaseCheck" Grid.Column="2" Content="Match case" VerticalAlignment="Center" />
+        <Button Grid.Column="3" Content="Find next" Click="FindNext_Click" />
+        <Button Grid.Column="4" Content="Replace" Click="ReplaceCurrent_Click" />
+        <Button Grid.Column="5" Content="Replace all" Click="ReplaceAll_Click" />
+      </Grid>
+    </Border>
+    <Border Grid.Row="4" Background="{DynamicResource EditorBrush}" Padding="10">
+      <TabControl x:Name="EditorTabs" Background="{DynamicResource EditorBrush}" BorderThickness="0" SelectionChanged="Tabs_SelectionChanged" />
+    </Border>
+    <Border Grid.Row="5" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,8">
+      <Grid ColumnDefinitions="*,Auto,Auto">
+        <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+        <TextBlock x:Name="DocumentTypeText" Grid.Column="1" Text="Plain text" Foreground="{DynamicResource MutedBrush}" Margin="0,0,22,0" VerticalAlignment="Center" />
+        <TextBlock x:Name="CaretText" Grid.Column="2" Text="Ln 1, Col 1" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
