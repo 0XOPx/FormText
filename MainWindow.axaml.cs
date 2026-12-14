@@ -23,12 +23,12 @@ public sealed partial class MainWindow : Window
         public required TextBlock Header { get; init; }
         public string? FilePath { get; set; }
         public bool IsDirty { get; set; }
+        public string SavedText { get; set; } = string.Empty;
         public string Name => FilePath is null ? "Untitled" : Path.GetFileName(FilePath);
     }
 
     private readonly Dictionary<TabItem, Document> documents = new();
     private bool dark = true;
-    private bool loadingText;
     private bool allowClose;
 
     private Document? Current => EditorTabs.SelectedItem is TabItem tab && documents.TryGetValue(tab, out var document) ? document : null;
@@ -53,9 +53,7 @@ public sealed partial class MainWindow : Window
         EditorTabs.SelectedItem = tab;
         editor.TextChanged += (_, _) =>
         {
-            if (loadingText)
-                return;
-            document.IsDirty = true;
+            document.IsDirty = !string.Equals(document.Editor.Text ?? string.Empty, document.SavedText, StringComparison.Ordinal);
             UpdateDocumentTitle(document);
             UpdateStatus();
         };
@@ -118,16 +116,14 @@ public sealed partial class MainWindow : Window
                 var content = await File.ReadAllTextAsync(path, Encoding.UTF8);
                 NewDocument();
                 var document = Current!;
-                loadingText = true;
                 document.Editor.Text = content;
-                loadingText = false;
+                document.SavedText = content;
                 document.FilePath = path;
                 document.IsDirty = false;
                 UpdateDocumentTitle(document);
             }
             catch (Exception exception)
             {
-                loadingText = false;
                 await ShowMessageAsync("Unable to open file", exception.Message);
             }
         }
@@ -175,6 +171,7 @@ public sealed partial class MainWindow : Window
         {
             await File.WriteAllTextAsync(path, document.Editor.Text ?? string.Empty, new UTF8Encoding(false));
             document.FilePath = path;
+            document.SavedText = document.Editor.Text ?? string.Empty;
             document.IsDirty = false;
             UpdateDocumentTitle(document);
             StatusText.Text = $"Saved {Path.GetFileName(path)}";
