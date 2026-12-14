@@ -62,13 +62,13 @@
         <Border Width="1" Height="24" Background="{DynamicResource BorderBrush}" Margin="5,0" />
         <Button Content="⌕  Find" Click="Find_Click" />
         <Button Content="Replace" Click="Replace_Click" />
-        <CheckBox x:Name="WordWrapCheck" Content="Word wrap" IsChecked="True" VerticalAlignment="Center" Margin="12,0,0,0" Checked="WordWrapChanged" Unchecked="WordWrapChanged" />
+        <CheckBox x:Name="WordWrapCheck" Content="Word wrap" IsChecked="True" VerticalAlignment="Center" Margin="12,0,0,0" Click="WordWrapChanged" />
       </StackPanel>
     </Border>
     <Border Grid.Row="3" x:Name="SearchPanel" IsVisible="False" Background="{DynamicResource RaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,10">
       <Grid ColumnDefinitions="*,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-        <TextBox x:Name="FindBox" Grid.Column="0" Watermark="Find text" />
-        <TextBox x:Name="ReplaceBox" Grid.Column="1" Watermark="Replace with" />
+        <TextBox x:Name="FindBox" Grid.Column="0" PlaceholderText="Find text" />
+        <TextBox x:Name="ReplaceBox" Grid.Column="1" PlaceholderText="Replace with" />
         <CheckBox x:Name="MatchCaseCheck" Grid.Column="2" Content="Match case" VerticalAlignment="Center" />
         <Button Grid.Column="3" Content="Find next" Click="FindNext_Click" />
         <Button Grid.Column="4" Content="Replace" Click="ReplaceCurrent_Click" />
