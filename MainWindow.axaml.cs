@@ -80,7 +80,7 @@ public sealed partial class MainWindow : Window
             BorderThickness = new Thickness(0),
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
             VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch,
-            Watermark = "Start typing...",
+            PlaceholderText = "Start typing...",
             IsInactiveSelectionHighlightEnabled = true
         };
     }
