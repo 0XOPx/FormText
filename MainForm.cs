@@ -386,7 +386,8 @@ public sealed class MainForm : Form
         tabs.ForeColor = TextColor;
         toolbar.BackColor = Surface;
         toolbar.ForeColor = TextColor;
-        toolbar.Renderer = new ToolStripProfessionalRenderer(new ThemeRenderer(dark));
+        var renderer = new ThemeRenderer(dark);
+        toolbar.Renderer = renderer;
         toolbar.Padding = new Padding(10, 5, 10, 5);
         foreach (ToolStripItem item in toolbar.Items)
         {
@@ -402,12 +403,17 @@ public sealed class MainForm : Form
         statusText.ForeColor = MutedText;
         caretText.ForeColor = MutedText;
         MainMenuStrip!.Font = new Font("Segoe UI", 9F);
-        MainMenuStrip.Renderer = new ToolStripProfessionalRenderer(new ThemeRenderer(dark));
+        MainMenuStrip.BackColor = Surface;
+        MainMenuStrip.ForeColor = TextColor;
+        MainMenuStrip.Renderer = renderer;
 
         foreach (ToolStripMenuItem item in MainMenuStrip!.Items)
         {
             item.BackColor = Surface;
             item.ForeColor = TextColor;
+            item.DropDown.BackColor = Surface;
+            item.DropDown.ForeColor = TextColor;
+            item.DropDown.Renderer = renderer;
             foreach (ToolStripItem child in item.DropDownItems)
             {
                 child.BackColor = Surface;
@@ -475,19 +481,54 @@ public sealed class MainForm : Form
         }
     }
 
-    private sealed class ThemeRenderer(bool useDark) : ProfessionalColorTable
+    private sealed class ThemeRenderer(bool useDark) : ToolStripProfessionalRenderer(new ThemeColorTable(useDark))
+    {
+        private readonly Color foreground = useDark ? Color.FromArgb(235, 235, 235) : Color.FromArgb(32, 36, 42);
+        private readonly Color muted = useDark ? Color.FromArgb(155, 160, 170) : Color.FromArgb(105, 112, 122);
+        private readonly Color surface = useDark ? Color.FromArgb(37, 37, 38) : Color.FromArgb(245, 245, 245);
+
+        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? foreground : muted;
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using var brush = new SolidBrush(surface);
+            e.Graphics.FillRectangle(brush, e.AffectedBounds);
+        }
+    }
+
+    private sealed class ThemeColorTable(bool useDark) : ProfessionalColorTable
     {
         private Color Surface => useDark ? Color.FromArgb(37, 37, 38) : Color.FromArgb(245, 245, 245);
+        private Color Dropdown => useDark ? Color.FromArgb(45, 45, 48) : Color.White;
+        private Color Hover => useDark ? Color.FromArgb(62, 66, 74) : Color.FromArgb(225, 233, 245);
         private Color Border => useDark ? Color.FromArgb(65, 65, 65) : Color.FromArgb(210, 210, 210);
+
         public override Color ToolStripGradientBegin => Surface;
         public override Color ToolStripGradientMiddle => Surface;
         public override Color ToolStripGradientEnd => Surface;
-        public override Color MenuItemSelected => Border;
+        public override Color MenuStripGradientBegin => Surface;
+        public override Color MenuStripGradientEnd => Surface;
+        public override Color ToolStripDropDownBackground => Dropdown;
+        public override Color ImageMarginGradientBegin => Dropdown;
+        public override Color ImageMarginGradientMiddle => Dropdown;
+        public override Color ImageMarginGradientEnd => Dropdown;
+        public override Color MenuItemSelected => Hover;
+        public override Color MenuItemSelectedGradientBegin => Hover;
+        public override Color MenuItemSelectedGradientEnd => Hover;
+        public override Color MenuItemPressedGradientBegin => Hover;
+        public override Color MenuItemPressedGradientEnd => Hover;
         public override Color MenuItemBorder => Border;
+        public override Color MenuBorder => Border;
         public override Color ToolStripBorder => Border;
-        public override Color ButtonSelectedGradientBegin => Border;
-        public override Color ButtonSelectedGradientEnd => Border;
-        public override Color ButtonPressedGradientBegin => Border;
-        public override Color ButtonPressedGradientEnd => Border;
+        public override Color SeparatorDark => Border;
+        public override Color SeparatorLight => Surface;
+        public override Color ButtonSelectedGradientBegin => Hover;
+        public override Color ButtonSelectedGradientEnd => Hover;
+        public override Color ButtonPressedGradientBegin => Hover;
+        public override Color ButtonPressedGradientEnd => Hover;
     }
 }
