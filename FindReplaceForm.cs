@@ -29,10 +29,14 @@ public sealed class FindReplaceForm : Form
         ClientSize = new Size(430, showReplace ? 190 : 150);
         BackColor = surface;
         ForeColor = foreground;
+        Font = new Font("Segoe UI", 9F);
+        Padding = new Padding(12);
 
         var findLabel = new Label { Text = "Find:", Left = 14, Top = 18, Width = 90, ForeColor = foreground };
         findBox.SetBounds(105, 14, 305, 27);
         findBox.Text = editor.SelectedText;
+        findBox.Font = new Font("Segoe UI", 9F);
+        findBox.BorderStyle = BorderStyle.FixedSingle;
 
         Controls.Add(findLabel);
         Controls.Add(findBox);
@@ -41,6 +45,8 @@ public sealed class FindReplaceForm : Form
         {
             var replaceLabel = new Label { Text = "Replace with:", Left = 14, Top = 55, Width = 90, ForeColor = foreground };
             replaceBox.SetBounds(105, 51, 305, 27);
+            replaceBox.Font = new Font("Segoe UI", 9F);
+            replaceBox.BorderStyle = BorderStyle.FixedSingle;
             Controls.Add(replaceLabel);
             Controls.Add(replaceBox);
         }
@@ -49,17 +55,17 @@ public sealed class FindReplaceForm : Form
         matchCase.ForeColor = foreground;
         Controls.Add(matchCase);
 
-        var findNext = new Button { Text = "Find Next", Left = 105, Top = showReplace ? 120 : 90, Width = 90, Height = 30 };
+        var findNext = CreateButton("Find Next", 105, showReplace ? 120 : 90, 90, true);
         findNext.Click += (_, _) => FindNext();
         Controls.Add(findNext);
 
         if (showReplace)
         {
-            var replace = new Button { Text = "Replace", Left = 201, Top = 120, Width = 85, Height = 30 };
+            var replace = CreateButton("Replace", 201, 120, 85);
             replace.Click += (_, _) => ReplaceCurrent();
             Controls.Add(replace);
 
-            var replaceAll = new Button { Text = "Replace All", Left = 292, Top = 120, Width = 95, Height = 30 };
+            var replaceAll = CreateButton("Replace All", 292, 120, 95);
             replaceAll.Click += (_, _) => ReplaceEverything();
             Controls.Add(replaceAll);
         }
@@ -74,6 +80,26 @@ public sealed class FindReplaceForm : Form
             findBox.Focus();
             findBox.SelectAll();
         };
+    }
+
+    private Button CreateButton(string text, int left, int top, int width, bool primary = false)
+    {
+        var button = new Button
+        {
+            Text = text,
+            Left = left,
+            Top = top,
+            Width = width,
+            Height = 31,
+            FlatStyle = FlatStyle.Flat,
+            BackColor = primary ? Color.FromArgb(82, 139, 255) : surface,
+            ForeColor = primary ? Color.White : foreground,
+            Font = new Font("Segoe UI", 9F),
+            Cursor = Cursors.Hand
+        };
+        button.FlatAppearance.BorderColor = primary ? Color.FromArgb(82, 139, 255) : dark ? Color.FromArgb(75, 75, 80) : Color.FromArgb(210, 214, 220);
+        button.FlatAppearance.BorderSize = 1;
+        return button;
     }
 
     private StringComparison Comparison => matchCase.Checked ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
